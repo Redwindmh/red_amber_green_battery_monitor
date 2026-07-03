@@ -1,52 +1,51 @@
-#include "Arduino.h"
+#include <Arduino.h>
 
 const byte RED_PIN = 12;
 const byte BLUE_PIN = 11;
 const byte GREEN_PIN = 10;
 
 const byte SOLAR_PIN = A0;
-const unsigned int MAX_BATTERY_CAPACITY = 50000;
 
-unsigned int battery_level = 0;
+const unsigned long BATTERY_CAPACITY = 50000;
 
-int battery_light = battery_level / 200;
-
-void print_battery_level ();
-void light_regulator (byte red_level, byte blue_level, byte green_level);
+void display_color(byte red_level, byte green_level, byte blue_level);
 
 void setup () {
-  pinMode(RED_PIN, OUTPUT);
-  pinMode(BLUE_PIN, OUTPUT);
-  pinMode(GREEN_PIN, OUTPUT);
-  pinMode(SOLAR_PIN, INPUT);
+    pinMode(RED_PIN, OUTPUT);
+    pinMode(GREEN_PIN, OUTPUT);
+    pinMode(BLUE_PIN, OUTPUT);
 
-  Serial.begin(9600);
+    Serial.begin(9600);
 }
 
-void loop () {
-  if (battery_level < MAX_BATTERY_CAPACITY) {
+void loop (){
+    static unsigned long battery_level = 0;
+    float percentage = ((float)battery_level / (float)BATTERY_CAPACITY * 100);
+
     battery_level += analogRead(SOLAR_PIN);
-    light_regulator(255, 0, 0 + (battery_level / 200));
-  } else if (battery_level > MAX_BATTERY_CAPACITY) {
-    battery_level = MAX_BATTERY_CAPACITY;
-    light_regulator(0, 0, 255);
-  }
-  delay(100);
-  print_battery_level();
+
+    if (battery_level > BATTERY_CAPACITY) {
+        battery_level = BATTERY_CAPACITY;
+    }
+
+    if (percentage >= 50.0) {
+        display_color(0, 128, 0);
+    } else if (percentage < 50.0 &&  percentage > 25.0) {
+        display_color(128, 80, 0);
+    } else if (percentage <= 25.0) {
+        display_color(0, 0, 0);
+        delay(20);
+        display_color(128, 0, 0);
+    }
+
+    Serial.print(percentage);
+    Serial.println("%");
+
+    delay(100);
 }
 
-void print_battery_level () {
-  if (battery_level < MAX_BATTERY_CAPACITY) {
-    Serial.print("Battery is at ");
-    Serial.print(((double)battery_level / (double)MAX_BATTERY_CAPACITY) * 100);
-    Serial.print(" %\n");
-  } else if (battery_level > MAX_BATTERY_CAPACITY) {
-    Serial.print("Battery is at max.\n");
-  }
-}
-
-void light_regulator (byte red_level, byte blue_level, byte green_level) {
-  analogWrite(RED_PIN, red_level);
-  analogWrite(BLUE_PIN, blue_level);
-  analogWrite(GREEN_PIN, green_level);
+void display_color(byte red_level, byte green_level, byte blue_level) {
+    analogWrite(RED_PIN, red_level);
+    analogWrite(GREEN_PIN, green_level);
+    analogWrite(BLUE_PIN, blue_level);
 }
